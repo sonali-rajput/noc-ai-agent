@@ -28,7 +28,7 @@ Alerts → Manager Agent → Metrics Evaluation → RCA Agent → Triage Agent �
 - **Storage**: PostgreSQL + Redis
 - **Monitoring**: Grafana integration via MCP
 
-![Techstack Diagram](docs\images\architecture_diagram_2-5.svg)  
+![Techstack Diagram](docs/images/architecture_diagram_2-5.svg)  
 ### Logical Architecture Layers:
 1. Core AI (Yellow) - The "brain" of the system
 2. Integration (Green) - How data flows in/out
@@ -232,7 +232,7 @@ docker-compose logs noc-agent | grep "manager"
 Access Grafana at http://localhost:3000 (if using monitoring profile):
 - Username: admin
 - Password: admin
-![Dasgboard Diagram](docs\images\image.png)  
+![Dashoard Diagram](docs/images/image.png)  
 
 
 ## 🧪 Testing
@@ -268,7 +268,7 @@ asyncio.run(test())
 "
 ```
 ## Deploymnt Diagram
-![deployment Diagram](docs\images\architecture_diagram_2-4.svg)  
+![deployment Diagram](docs/images/architecture_diagram_2-4.svg)  
 
 
 
