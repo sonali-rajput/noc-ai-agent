@@ -1,0 +1,15 @@
+{{- if and .Values.weaviate.enabled .Values.weaviate.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "noc-agent.fullname" . }}-weaviate-pvc
+  labels:
+    {{- include "noc-agent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: weaviate
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.weaviate.persistence.size }}
+{{- end }}

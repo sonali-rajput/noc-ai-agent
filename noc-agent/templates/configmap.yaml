@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "noc-agent.fullname" . }}-config
+  labels:
+    {{- include "noc-agent.labels" . | nindent 4 }}
+data:
+  # Application Configuration
+  ENVIRONMENT: {{ .Values.config.environment | quote }}
+  DEBUG: {{ .Values.config.debug | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  
+  # External Services
+  GRAFANA_URL: {{ .Values.grafana.url | quote }}
+  WEAVIATE_URL: {{ .Values.weaviateConfig.url | quote }}
+  WEAVIATE_API_KEY: {{ .Values.weaviateConfig.apiKey | quote }}
+  
+  # Slack Configuration (non-sensitive)
+  SLACK_DEFAULT_CHANNEL: {{ .Values.slack.defaultChannel | quote }}
+  
+  # Email Configuration (non-sensitive)
+  EMAIL_SMTP_HOST: {{ .Values.email.smtpHost | quote }}
+  EMAIL_SMTP_PORT: {{ .Values.email.smtpPort | quote }}
+  
+  # System Configuration
+  ALERT_QUEUE_NAME: {{ .Values.system.alertQueueName | quote }}
+  MAX_CONCURRENT_ALERTS: {{ .Values.system.maxConcurrentAlerts | quote }}
+  ALERT_TIMEOUT_SECONDS: {{ .Values.system.alertTimeoutSeconds | quote }}
+  VECTOR_SIMILARITY_THRESHOLD: {{ .Values.system.vectorSimilarityThreshold | quote }}
+  VECTOR_DEDUPLICATION_THRESHOLD: {{ .Values.system.vectorDeduplicationThreshold | quote }}
+  ALERT_STORM_THRESHOLD: {{ .Values.system.alertStormThreshold | quote }}
+  ESCALATION_FREQUENCY_THRESHOLD: {{ .Values.system.escalationFrequencyThreshold | quote }}
+  
+  # Agent Model Configuration
+  MANAGER_AGENT_MODEL: {{ .Values.agentModels.manager | quote }}
+  METRICS_AGENT_MODEL: {{ .Values.agentModels.metrics | quote }}
+  RCA_AGENT_MODEL: {{ .Values.agentModels.rca | quote }}
+  TRIAGE_AGENT_MODEL: {{ .Values.agentModels.triage | quote }}
+  
+  # MCP Server Configuration
+  MCP_SERVER_HOST: {{ .Values.mcpServer.host | quote }}
+  MCP_SERVER_PORT: {{ .Values.mcpServer.port | quote }}
+  
+  {{- if .Values.ssl.enabled }}
+  # SSL Configuration
+  SSL_CERT_PATH: {{ .Values.ssl.certPath | quote }}
+  SSL_KEY_PATH: {{ .Values.ssl.keyPath | quote }}
+  {{- end }}

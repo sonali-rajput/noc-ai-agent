@@ -1,0 +1,128 @@
+# Production values for noc-agent
+# Use this file: helm install noc-agent ./noc-agent -f values-production.yaml
+
+# Use your Docker Hub image
+image:
+  repository: clashia/noc-agent
+  pullPolicy: IfNotPresent
+  tag: "amd64-stable"  # or "v0.1.0"
+
+# Production scaling
+replicaCount: 3
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 60
+  targetMemoryUtilizationPercentage: 80
+
+# Production resources
+resources:
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+  requests:
+    cpu: 1000m
+    memory: 2Gi
+
+# Your Grafana configuration
+grafana:
+  url: "https://happytakopi.grafana.net"
+  apiKey: "your-grafana-api-key"
+
+# API Keys (set these with your actual keys)
+apiKeys:
+  openai: ""  # Add your OpenAI API key here
+  gemini: ""  # Add your Gemini API key here
+  jwtSecret: "your-secure-jwt-secret-key"
+  apiKey: "your-api-key-for-webhooks"
+
+# Slack Configuration
+slack:
+  webhookUrl: "your-slack-webhook-url"
+  defaultChannel: "#general"
+  botToken: ""    # Add your Slack bot token here if you have one
+
+# Email Configuration (if you want email notifications)
+email:
+  smtpHost: "smtp.gmail.com"
+  smtpPort: 587
+  username: ""    # Add your email username here
+  password: ""    # Add your email password here
+
+# Enable ingress for external access
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  hosts:
+    - host: noc.yourdomain.com  # Change this to your domain
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: noc-agent-tls
+      hosts:
+        - noc.yourdomain.com     # Change this to your domain
+
+# Production database configuration
+postgresql:
+  enabled: true
+  auth:
+    username: nocagent
+    password: "your-secure-postgres-password"  # Change this
+    database: noc_agent
+  primary:
+    persistence:
+      enabled: true
+      size: 20Gi
+      storageClass: "gp2"  # Use your preferred storage class
+
+# Production Redis configuration  
+redis:
+  enabled: true
+  auth:
+    password: "your-secure-redis-password"     # Change this
+  master:
+    persistence:
+      enabled: true
+      size: 10Gi
+      storageClass: "gp2"  # Use your preferred storage class
+
+# Production Weaviate configuration
+weaviate:
+  enabled: true
+  persistence:
+    enabled: true
+    size: 20Gi
+    storageClass: "gp2"  # Use your preferred storage class
+
+# Production system configuration
+system:
+  alertQueueName: "noc_alerts_prod"
+  maxConcurrentAlerts: 50
+  alertTimeoutSeconds: 600
+
+# Node affinity for production workloads (optional)
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - noc-agent
+        topologyKey: kubernetes.io/hostname
+
+# Tolerations for dedicated nodes (optional)
+tolerations: []
+
+# Node selector for production nodes (optional)
+nodeSelector: {}

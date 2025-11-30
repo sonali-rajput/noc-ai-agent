@@ -1,0 +1,218 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "noc-agent.fullname" . }}
+  labels:
+    {{- include "noc-agent.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "noc-agent.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "noc-agent.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "noc-agent.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          workingDir: /app
+          command: ["python", "-m", "uvicorn", "noc_agent.api.main:app"]
+          args: ["--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+          env:
+            # Python Configuration (from Dockerfile)
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PIP_NO_CACHE_DIR
+              value: "1"
+            - name: PIP_DISABLE_PIP_VERSION_CHECK
+              value: "1"
+            
+            # Application Configuration
+            - name: ENVIRONMENT
+              value: {{ .Values.config.environment | quote }}
+            - name: DEBUG
+              value: {{ .Values.config.debug | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+            
+            # Database Configuration
+            - name: DATABASE_URL
+              value: {{ .Values.database.url | quote }}
+            - name: REDIS_URL
+              value: {{ .Values.redisConfig.url | quote }}
+            
+            # External Services
+            - name: GRAFANA_URL
+              value: {{ .Values.grafana.url | quote }}
+            - name: GRAFANA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: grafana-api-key
+            
+            # Weaviate Configuration
+            - name: WEAVIATE_URL
+              value: {{ .Values.weaviateConfig.url | quote }}
+            - name: WEAVIATE_API_KEY
+              value: {{ .Values.weaviateConfig.apiKey | quote }}
+            
+            # AI API Keys
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: openai-api-key
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: gemini-api-key
+            
+            # Slack Configuration
+            - name: SLACK_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: slack-webhook-url
+            - name: SLACK_DEFAULT_CHANNEL
+              value: {{ .Values.slack.defaultChannel | quote }}
+            - name: SLACK_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: slack-bot-token
+            
+            # Email Configuration
+            - name: EMAIL_SMTP_HOST
+              value: {{ .Values.email.smtpHost | quote }}
+            - name: EMAIL_SMTP_PORT
+              value: {{ .Values.email.smtpPort | quote }}
+            - name: EMAIL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: email-username
+            - name: EMAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: email-password
+            
+            # System Configuration
+            - name: ALERT_QUEUE_NAME
+              value: {{ .Values.system.alertQueueName | quote }}
+            - name: MAX_CONCURRENT_ALERTS
+              value: {{ .Values.system.maxConcurrentAlerts | quote }}
+            - name: ALERT_TIMEOUT_SECONDS
+              value: {{ .Values.system.alertTimeoutSeconds | quote }}
+            - name: VECTOR_SIMILARITY_THRESHOLD
+              value: {{ .Values.system.vectorSimilarityThreshold | quote }}
+            - name: VECTOR_DEDUPLICATION_THRESHOLD
+              value: {{ .Values.system.vectorDeduplicationThreshold | quote }}
+            - name: ALERT_STORM_THRESHOLD
+              value: {{ .Values.system.alertStormThreshold | quote }}
+            - name: ESCALATION_FREQUENCY_THRESHOLD
+              value: {{ .Values.system.escalationFrequencyThreshold | quote }}
+            
+            # Agent Model Configuration
+            - name: MANAGER_AGENT_MODEL
+              value: {{ .Values.agentModels.manager | quote }}
+            - name: METRICS_AGENT_MODEL
+              value: {{ .Values.agentModels.metrics | quote }}
+            - name: RCA_AGENT_MODEL
+              value: {{ .Values.agentModels.rca | quote }}
+            - name: TRIAGE_AGENT_MODEL
+              value: {{ .Values.agentModels.triage | quote }}
+            
+            # MCP Server Configuration
+            - name: MCP_SERVER_HOST
+              value: {{ .Values.mcpServer.host | quote }}
+            - name: MCP_SERVER_PORT
+              value: {{ .Values.mcpServer.port | quote }}
+            
+            # SSL Configuration (for production)
+            {{- if .Values.ssl.enabled }}
+            - name: SSL_CERT_PATH
+              value: {{ .Values.ssl.certPath | quote }}
+            - name: SSL_KEY_PATH
+              value: {{ .Values.ssl.keyPath | quote }}
+            {{- end }}
+            
+            # Security Configuration
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: jwt-secret-key
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "noc-agent.fullname" . }}-secrets
+                  key: api-key
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          startupProbe:
+            {{- toYaml .Values.startupProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+            - name: data
+              mountPath: /app/data
+            - name: temp
+              mountPath: /app/temp
+            {{- with .Values.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: logs
+          emptyDir: {}
+        - name: data
+          emptyDir: {}
+        - name: temp
+          emptyDir: {}
+        {{- with .Values.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

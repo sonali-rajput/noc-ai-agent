@@ -1,0 +1,28 @@
+apiVersion: v2
+name: noc-agent
+description: A Helm chart for NOC Agent - Multi-LLM Network Operations Center
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/mukul/noc
+sources:
+  - https://github.com/mukul/noc
+maintainers:
+  - name: NOC Team
+    email: noc@company.com
+keywords:
+  - noc
+  - monitoring
+  - alerts
+  - llm
+  - ai
+  - automation
+dependencies:
+  - name: postgresql
+    version: "12.12.10"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: postgresql.enabled
+  - name: redis
+    version: "18.6.1"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: redis.enabled

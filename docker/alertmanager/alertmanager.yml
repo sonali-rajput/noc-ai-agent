@@ -1,0 +1,51 @@
+global:
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'noc-alerts@company.com'
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'web.hook'
+  routes:
+  - match:
+      severity: critical
+    receiver: 'critical.hook'
+  - match:
+      service: noc-agent
+    receiver: 'noc-agent.hook'
+
+receivers:
+- name: 'web.hook'
+  webhook_configs:
+  - url: 'http://noc-agent:8000/webhooks'
+    send_resolved: true
+    http_config:
+      bearer_token: 'your-webhook-token'
+
+- name: 'critical.hook'
+  webhook_configs:
+  - url: 'http://noc-agent:8000/webhooks'
+    send_resolved: true
+  email_configs:
+  - to: 'critical-alerts@company.com'
+    subject: 'CRITICAL ALERT: {{ .GroupLabels.alertname }}'
+    body: |
+      {{ range .Alerts }}
+      Alert: {{ .Annotations.summary }}
+      Description: {{ .Annotations.description }}
+      Labels: {{ .Labels }}
+      {{ end }}
+
+- name: 'noc-agent.hook'
+  webhook_configs:
+  - url: 'http://noc-agent:8000/webhooks'
+    send_resolved: true
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'dev', 'instance']
