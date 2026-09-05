@@ -267,7 +267,7 @@ async def test():
 asyncio.run(test())
 "
 ```
-## Deploymnt Diagram
+## Deployment Diagram
 ![deployment Diagram](docs/images/architecture_diagram_2-4.svg)  
 
 
